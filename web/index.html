@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Superview</title>
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1b1b; color: #ddd; font: 16px/1.5 system-ui, sans-serif; overscroll-behavior: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; }
+#note { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; }
+progress { width: min(260px, 70vw); accent-color: #1f6fd0; }
+#pick { display: none; }
+#save { position: fixed; left: 0; right: 0; bottom: 40px; margin: auto; width: fit-content; box-sizing: border-box; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; max-width: 92vw; padding: 10px 14px; border-radius: 8px; background: #2b2b2b; border: 1px solid #555; }
+#save[hidden], #note[hidden] { display: none; }
+#save span { overflow-wrap: anywhere; }
+button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #1f6fd0; color: #fff; font: inherit; }
+#no { background: #444; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="note"><div id="what">Loading Superview…</div><progress id="bar" max="1"></progress></div>
+<input id="pick" type="file">
+<div id="save" hidden><span id="name"></span><button id="yes">Save</button><button id="no">Close</button></div>
+<script type="module">
+import init, { sv_open, sv_start } from "./superview.js";
+const $ = id => document.getElementById(id);
+
+// --- what Superview asks of the page
+window.svPick = () => $("pick").click();
+$("pick").onchange = async e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (f) sv_open(f.name, new Uint8Array(await f.arrayBuffer()));
+};
+window.svRecall = k => { try { return localStorage.getItem("sv:" + k) ?? undefined; } catch { return undefined; } };
+window.svKeep = (k, v) => { try { v == null ? localStorage.removeItem("sv:" + k) : localStorage.setItem("sv:" + k, v); } catch {} };
+// claude.ai saves only some kinds of files: the others, and several at once, go into a ZIP
+const plain = /\.(gif|png|jpe?g|txt|json|csv|html|svg|pdf|zip)$/i;
+const crcs = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+const zip = files => {
+  const out = [], dir = [];
+  let at = 0, size = 0;
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name);
+    let c = -1;
+    for (const b of f.data) c = crcs[(c ^ b) & 255] ^ (c >>> 8);
+    const part = new DataView(new ArrayBuffer(26));
+    [[0, 20], [2, 0x800], [4, 0], [6, 0], [8, 0x21]].forEach(([o, x]) => part.setUint16(o, x, true));
+    [[10, ~c >>> 0], [14, f.data.length], [18, f.data.length]].forEach(([o, x]) => part.setUint32(o, x, true));
+    part.setUint16(22, name.length, true);
+    const tail = new DataView(new ArrayBuffer(14));
+    tail.setUint32(10, at, true);
+    out.push(new Uint8Array([80, 75, 3, 4]), part, name, f.data);
+    dir.push(new Uint8Array([80, 75, 1, 2, 20, 0]), part, tail, name);
+    at += 30 + name.length + f.data.length;
+    size += 46 + name.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, size, true);
+  end.setUint32(16, at, true);
+  return new Blob([...out, ...dir, end]);
+};
+let waiting = [];
+const next = () => {
+  $("save").hidden = !waiting.length;
+  if (waiting.length) $("name").textContent = waiting[0].name + (waiting.length > 1 ? " and " + (waiting.length - 1) + " more" : "");
+};
+window.svSave = (name, data) => { waiting.push({ name, data: new Uint8Array(data) }); next(); };
+$("no").onclick = () => { waiting = []; next(); };
+$("yes").onclick = async () => {
+  const files = waiting;
+  let { name, data } = files[0];
+  let body = new Blob([data]);
+  if (files.length > 1 || (window.claude && !plain.test(name))) {
+    name = name.replace(/\.\w+$/, "") + ".zip";
+    body = zip(files);
+  }
+  try {
+    if (window.claude) {
+      const d = await window.claude.use("downloads");
+      if (!d) throw new Error("saving isn't available in this view");
+      await d.save({ filename: name, data: body });
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(body);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    waiting = [];
+    next();
+  } catch (e) { $("name").textContent = name + ": not saved (" + (e.message || e.code || e) + ")"; }
+};
+
+// --- start
+try {
+  const r = await fetch("./superview_bg.wasm");
+  if (!r.ok) throw new Error("the program didn't load (" + r.status + ")");
+  const parts = [];
+  let got = 0;
+  for (const rd = r.body.getReader(); ;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    $("bar").value = Math.min(1, got / WASM_SIZE);
+  }
+  await init({ module_or_path: await new Blob(parts).arrayBuffer() });
+  await sv_start($("view"));
+  $("note").hidden = true;
+} catch (e) {
+  $("what").textContent = "Superview couldn't start: " + (e.message || e);
+  $("bar").hidden = true;
+}
+</script>
+</body>
+</html>

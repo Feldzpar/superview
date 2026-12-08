@@ -1,0 +1,82 @@
+# Opening logs
+File > Open, the Recent button, or drop a .pds file on the window.
+A log that is still being written is shown as it grows. View > Pause holds the picture, Unpause goes on.
+
+# The window
+Objects (left) = what the log consists of. Click an object to see it, the triangles show what it holds.
+Properties (right) = the selected object's details and settings
+Pin = keeps a pane open. Unpinned, it hides at the edge of the window: click its name there.
+Sun or moon = light or dark colours. View > Colours can follow the system.
+Drag the empty part of the top row to move the window, double-click it to maximise.
+
+# Moving around
+Mouse wheel = scroll
+Ctrl and mouse wheel = zoom
+Drag = move the page (with the Select tool)
+Page Up, Page Down, Space = one screen
+Home, End = start and end of the log
+Ctrl+0 = fit the width of the window
+F5 = read the file again
+
+# Saving and converting
+Save As = PDF, PostScript, TIFF, PNG, GIF, SVG, CGM or PDS
+Vertical Crop = save or print only part of the log. Drag the orange marks on the log, or type the positions.
+Capture Window = copy the visible part to the clipboard
+PDS = keeps your annotations inside the file, where PDSView shows them too
+
+# Extracting data
+Extract Data = the log's curves as numbers, with their depths
+LAS 2.0, LAS 3.0 = text files for well log software
+DLIS = binary, keeps arrays, images and every channel's own sampling
+CSV, PRN = tables for Excel and other programs
+A log with several parts (main pass, repeat, stations) has one section for each.
+A PDS file holds a drawing, so a value is as fine as the plot: 1/200 inch across the track.
+Curves whose scale is not in the heading are given as a fraction of the track (unit frac).
+
+# Creating a log
+Create tab = make a PDS file from data
+New = start from a template: Triple Combo, Sonic, Cement Bond, Borehole Image and Dips, Interpretation, or your own
+Load Data = LAS, DLIS, CSV, other text tables, or the data of another PDS log
+Add Section = header, remarks, tool string, well sketch, log, table, graph, picture, footer and more
+Click an object in the tree to change it in Properties. The arrows there move it, the eye in the tree leaves a section out.
+Tool String (ribbon) = 55 tools by kind, each with its drawing. A click adds one below the selected tool.
+To search them by name or use, click Tool String in the tree.
+A tool's kind and description can be rewritten. Empty, they follow its name, or its drawing: a bow spring is a neutron tool.
+Well information = written once, used in the header, titles and footer
+Automatic = a log finds its curves in the loaded data by their names. An orange section has a problem: click it to read what.
+Save Template = keep the whole log, or one section, to use again
+Save PDS (Ctrl+S) = the finished log. Save As makes PDF, TIFF and the other formats.
+Your work is kept when you close the program. Loaded data is not: load it again.
+
+# Printing
+Print = fit the width of the paper, or print at a scale. 100% is true size.
+Continuous paper = one long page, for printers with roll or fanfold paper
+Print Length = how much paper the log takes
+
+# Annotations
+Line, Arrow, Rectangle = drag on the log
+Text = click where it starts
+Callout = press at the point, drag to where the box goes
+Select = click to select, drag to move, double-click text to change it
+Style = colours, line width, line style, arrow heads and fonts. They also change the selected annotation.
+Ctrl+Z, Ctrl+Y = undo and redo
+Del = delete the selected annotation
+Annotations are kept next to the log in a .annot file. The log itself is never changed, unless you save over it.
+
+# Keys
+Ctrl+O = open
+Ctrl+S = save annotations, or the new log on the Create tab
+Ctrl+Shift+S = save as
+Ctrl+P = print
+Ctrl+L = print length
+Ctrl+W = zoom and width
+Ctrl+F = font weight
+Ctrl+A, R, T, B = arrow, rectangle, text, callout
+Ctrl+F1, or a double click on a tab = show or hide the ribbon
+
+# Command line
+superview log.pds = open a log
+superview --export in.pds out.pdf = convert without a window. Any format of Save As works.
+superview --extract in.pds out.las = the data without a window. Also csv, prn and dlis. Options: section=2 from=2300 to=2400 step=0.1 channels=GR,RHOZ las=3
+superview --create "Triple Combo" data.las out.pds = make a log from a template and data files
+superview --print in.pds "Printer name" = print without a window

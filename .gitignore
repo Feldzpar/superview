@@ -1,0 +1,11 @@
+# build output
+target/
+web/dist/
+
+# PDSView's Bitstream fonts are copyrighted: never commit them (see docs/BUILDING.md)
+crates/pds-core/assets/original_fonts.bin
+
+# local tools and logs
+.claude/
+*.annot
+*.pds.bak

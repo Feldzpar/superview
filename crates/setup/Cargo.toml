@@ -1,0 +1,17 @@
+[package]
+name = "superview-setup"
+description = "Installs Superview for the current user"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# Carries target/release/superview.exe: build that first (see README).
+[dependencies]
+eframe = "0.35.0"
+rfd = "0.18.0"
+miniz_oxide = "0.8"
+tiny-skia = "0.12.0"
+base64 = "0.22"
+
+[build-dependencies]
+miniz_oxide = "0.8"
